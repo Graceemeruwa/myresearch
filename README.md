@@ -22,22 +22,31 @@ gee/     Earth Engine Code Editor scripts, run in numbered order
 ## Mirroring to the Earth Engine Code Editor
 
 Earth Engine repositories are git repositories on `earthengine.googlesource.com`.
-Set the remote up once, after generating a password at
-<https://earthengine.googlesource.com/new-password>:
+`scripts/sync-to-gee.ps1` handles both the first-time setup and every sync
+afterwards.
 
-```bash
-git remote add gee https://earthengine.googlesource.com/users/<GEE_USER>/<GEE_REPO>
+**Once.** Create the repository in the Code Editor, from the Scripts panel's
+`+` button, then Repository. Generate a git password at
+<https://earthengine.googlesource.com/new-password>, which writes a cookie file
+your machine reuses. Then:
+
+```powershell
+.\scripts\sync-to-gee.ps1 -GeeUser <gee-user> -GeeRepo <gee-repo>
 ```
 
-Then after each change here:
+**Afterwards**, every time this repository gains a commit:
 
-```bash
-git pull origin main
-git push gee main
+```powershell
+.\scripts\sync-to-gee.ps1
 ```
 
-The scripts appear in the Code Editor under that repository in the Scripts
-panel.
+It pulls from GitHub and pushes to Earth Engine, then prints the last three
+commits so you can see what arrived. Refresh the Code Editor and the scripts
+are under that repository in the Scripts panel.
+
+Earth Engine's Code Editor reads the `master` branch, so `main` here is pushed
+to `master` there. Override with `-GeeBranch` if yours differs.
+`scripts/sync-to-gee.sh` is the same thing for bash.
 
 ## Settled parameters
 
