@@ -13,6 +13,11 @@ rem ==========================================================================
 
 setlocal enabledelayedexpansion
 
+rem Was this double-clicked in File Explorer rather than run from a prompt?
+rem If so, hold the window open at the end so the result can be read.
+set "DBLCLICK="
+echo %cmdcmdline% | findstr /i /c:"/c" >nul 2>&1 && set "DBLCLICK=1"
+
 set "GEE_URL=https://earthengine.googlesource.com/users/forestwatchng/myresearch"
 set "BRANCH=main"
 set "GEE_REF=master"
@@ -71,9 +76,7 @@ echo     github same
 echo     gee    !GEESHA!
 echo.
 git --no-pager log --oneline -3
-echo.
-endlocal
-exit /b 0
+goto :finish
 
 rem ==========================================================================
 rem FULL RUN
@@ -177,13 +180,20 @@ echo   Refresh the Code Editor. Click the file in the Scripts panel
 echo   rather than reloading the page, or you will see the old version.
 echo.
 git --no-pager log --oneline -5
-echo.
-endlocal
-exit /b 0
+goto :finish
 
 :fail
 echo.
 echo   SYNC DID NOT COMPLETE. Copy everything above and send it on.
-echo.
+if defined DBLCLICK (
+  echo.
+  pause
+)
 endlocal
 exit /b 1
+
+:finish
+echo.
+if defined DBLCLICK pause
+endlocal
+exit /b 0

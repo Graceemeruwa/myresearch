@@ -18,6 +18,10 @@ rem ==========================================================================
 
 setlocal
 
+rem Double-clicked rather than run from a prompt? Hold the window open.
+set "DBLCLICK="
+echo %cmdcmdline% | findstr /i /c:"/c" >nul 2>&1 && set "DBLCLICK=1"
+
 set "TASK=myresearch GEE sync"
 set "RUNNER=%~dp0autosync-run.cmd"
 set "LOGDIR=%~dp0logs"
@@ -115,5 +119,9 @@ if exist "%RUNNER%" del "%RUNNER%"
 goto :done
 
 :done
+if defined DBLCLICK (
+  echo.
+  pause
+)
 endlocal
 exit /b 0

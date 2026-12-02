@@ -43,15 +43,23 @@ missing.
 
 ## Every time after that
 
+Double-click **`sync.cmd`** in the repository folder, or from a prompt:
+
 ```
 sync
 ```
+
+Both files hold the window open when double-clicked, so the result can be
+read. Once `autosync.cmd` has been run, neither is needed again.
 
 Nothing to edit, no arguments. It brings Code Editor edits down, brings GitHub
 commits down, then pushes to both, prints what moved, and stops with an
 explanation rather than guessing if the two sides changed the same lines.
 
 ## Or never run it at all
+
+Double-click **`autosync.cmd`** in the repository folder. No terminal needed.
+Or from a prompt:
 
 ```
 autosync
