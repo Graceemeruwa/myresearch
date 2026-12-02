@@ -19,34 +19,40 @@ gee/     Earth Engine Code Editor scripts, run in numbered order
 | `gee/00_gedi_setup.js` | Reserve boundaries from WDPA, GEDI L4A availability, algorithm setting group comparison, footprint table export | run, results recorded |
 | `gee/01_composites.js` | Six epoch composites 2000 to 2026 from Landsat and Sentinel-2, with per-pixel observation counts | written, not yet run |
 
-## Mirroring to the Earth Engine Code Editor
-
-Earth Engine repositories are git repositories on `earthengine.googlesource.com`.
-`scripts/sync-to-gee.ps1` handles both the first-time setup and every sync
-afterwards.
-
-**Once.** Create the repository in the Code Editor, from the Scripts panel's
-`+` button, then Repository. Generate a git password at
-<https://earthengine.googlesource.com/new-password>, which writes a cookie file
-your machine reuses. Then:
+## Setup, once
 
 ```powershell
-.\scripts\sync-to-gee.ps1 -GeeUser <gee-user> -GeeRepo <gee-repo>
+cd $HOME\Documents
+git clone https://github.com/Graceemeruwa/myresearch.git
+cd myresearch
+.\scripts\sync.ps1
 ```
 
-**Afterwards**, every time this repository gains a commit:
+Before the first run, two things on the Earth Engine side. Accept the
+repository by opening
+<https://code.earthengine.google.com/?accept_repo=users/forestwatchng/myresearch>
+once. Then generate a git password at
+<https://earthengine.googlesource.com/new-password>: sign in, copy the command
+it shows, run it. That writes a cookie file your machine reuses, so you never
+authenticate again.
+
+## Every time after that
 
 ```powershell
-.\scripts\sync-to-gee.ps1
+.\scripts\sync.ps1
 ```
 
-It pulls from GitHub and pushes to Earth Engine, then prints the last three
-commits so you can see what arrived. Refresh the Code Editor and the scripts
-are under that repository in the Scripts panel.
+Nothing to edit, no arguments. It pulls Code Editor edits down, pulls GitHub
+commits down, then pushes to both, and prints the last five commits. Refresh
+the Code Editor and the scripts are under
+`users/forestwatchng/myresearch` in the Scripts panel.
 
-Earth Engine's Code Editor reads the `master` branch, so `main` here is pushed
-to `master` there. Override with `-GeeBranch` if yours differs.
-`scripts/sync-to-gee.sh` is the same thing for bash.
+Run it when a new script has been pushed here, and again after editing in the
+Code Editor so the change reaches GitHub. If both sides changed the same lines
+it stops and says so rather than guessing.
+
+The Code Editor reads the `master` branch, so `main` here is pushed to
+`master` there. `scripts/sync.sh` is the same thing for bash.
 
 ## Settled parameters
 
