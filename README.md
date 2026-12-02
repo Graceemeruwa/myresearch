@@ -21,23 +21,25 @@ gee/     Earth Engine Code Editor scripts, run in numbered order
 
 ## Setup, once
 
+From Command Prompt:
+
 ```
 git clone https://github.com/Graceemeruwa/myresearch.git
 cd myresearch
 sync
 ```
 
-`sync` works from Command Prompt and from PowerShell. It is a wrapper that
-calls `scripts\sync.ps1` with the execution policy bypassed, so Windows does
-not refuse to run it.
+Before the first `sync`, two things on the Earth Engine side.
 
-Before the first run, two things on the Earth Engine side. Accept the
-repository by opening
+Accept the repository by opening this once:
 <https://code.earthengine.google.com/?accept_repo=users/forestwatchng/myresearch>
-once. Then generate a git password at
-<https://earthengine.googlesource.com/new-password>: sign in, copy the command
-it shows, run it. That writes a cookie file your machine reuses, so you never
-authenticate again.
+
+Generate a git password at
+<https://earthengine.googlesource.com/new-password>. Sign in, copy the command
+it shows, paste it into Command Prompt and run it. That writes
+`%USERPROFILE%\.gitcookies`, which your machine reuses from then on, so you
+never authenticate again. `sync` checks for that file and tells you if it is
+missing.
 
 ## Every time after that
 
@@ -45,14 +47,9 @@ authenticate again.
 sync
 ```
 
-Nothing to edit, no arguments. It pulls Code Editor edits down, pulls GitHub
-commits down, then pushes to both, and prints the last five commits. Refresh
-the Code Editor and the scripts are under
-`users/forestwatchng/myresearch` in the Scripts panel.
-
-Run it when a new script has been pushed here, and again after editing in the
-Code Editor so the change reaches GitHub. If both sides changed the same lines
-it stops and says so rather than guessing.
+Nothing to edit, no arguments. It brings Code Editor edits down, brings GitHub
+commits down, then pushes to both, prints what moved, and stops with an
+explanation rather than guessing if the two sides changed the same lines.
 
 ## Or never run it at all
 
@@ -60,21 +57,22 @@ it stops and says so rather than guessing.
 autosync
 ```
 
-Registers a scheduled task that runs the sync every ten minutes while you are
+Registers a scheduled task that runs `sync` every ten minutes while you are
 logged in, so a script pushed here reaches the Code Editor on its own. No
-administrator rights needed. Output goes to `logs\autosync.log`.
+administrator rights needed.
 
 ```
-type logs\autosync.log           :: what it has been doing
-autosync -Remove                 :: stop it
+autosync status     what it has been doing
+autosync 5          change to every 5 minutes
+autosync remove     stop it
 ```
 
-With this on, a new script appears in the Code Editor within ten minutes of
-being pushed. Click the file in the Scripts panel to load it; a page reload
-alone can keep showing the previously opened version.
+Everything is a batch file, so it runs in Command Prompt. No PowerShell
+needed. `scripts/sync.sh` is the bash equivalent if you ever want it.
 
-The Code Editor reads the `master` branch, so `main` here is pushed to
-`master` there. `scripts/sync.sh` is the same thing for bash.
+After a sync, click the file in the Code Editor's Scripts panel rather than
+reloading the page. The editor keeps the open tab's buffer, so a reload can
+still show the previous version.
 
 ## Settled parameters
 
