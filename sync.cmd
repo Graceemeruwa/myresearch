@@ -2,10 +2,11 @@
 rem ==========================================================================
 rem Keep GitHub and the Earth Engine Code Editor in step.
 rem
-rem   sync
+rem   sync          full run, prints what it did
+rem   sync quiet    prints nothing at all unless there is something to move
 rem
-rem Nothing to edit, no arguments. Works from Command Prompt. It brings Code
-rem Editor edits down, brings GitHub commits down, then pushes to both.
+rem Nothing to edit. Works from Command Prompt. It brings Code Editor edits
+rem down, brings GitHub commits down, then pushes to both.
 rem
 rem The Code Editor reads the master branch, so main here maps to master there.
 rem ==========================================================================
@@ -17,18 +18,10 @@ set "BRANCH=main"
 set "GEE_REF=master"
 set "ACCEPT=https://code.earthengine.google.com/?accept_repo=users/forestwatchng/myresearch"
 
-cd /d "%~dp0"
+set "QUIET="
+if /i "%~1"=="quiet" set "QUIET=1"
 
-echo.
-echo ================ WHERE WE ARE ================
-echo   folder : %CD%
-git --version
-if errorlevel 1 (
-  echo.
-  echo   git is not on PATH. Install Git for Windows, or use the
-  echo   "Git CMD" shortcut it provides.
-  goto :fail
-)
+cd /d "%~dp0"
 
 if not exist ".git" (
   echo.
@@ -37,9 +30,62 @@ if not exist ".git" (
   goto :fail
 )
 
-for /f "delims=" %%b in ('git rev-parse --abbrev-ref HEAD 2^>nul') do set "CURRENT=%%b"
-echo   branch : !CURRENT!
+rem --- remote, silently ------------------------------------------------------
+git remote get-url gee >nul 2>&1
+if errorlevel 1 (
+  git remote add gee "%GEE_URL%" >nul 2>&1
+) else (
+  git remote set-url gee "%GEE_URL%" >nul 2>&1
+)
 
+rem ==========================================================================
+rem FAST PATH
+rem
+rem Two cheap network calls decide whether there is anything to do, so this
+rem can safely run once a minute. If all three sides agree, it exits without
+rem printing, which keeps the log quiet and the work to well under a second.
+rem ==========================================================================
+git fetch --quiet origin "%BRANCH%" 2>nul
+set "INCOMING=0"
+set "OUTGOING=0"
+for /f "delims=" %%n in ('git rev-list --count HEAD..origin/%BRANCH% 2^>nul') do set "INCOMING=%%n"
+for /f "delims=" %%n in ('git rev-list --count origin/%BRANCH%..HEAD 2^>nul') do set "OUTGOING=%%n"
+
+set "LOCALSHA="
+set "GEESHA="
+for /f "delims=" %%s in ('git rev-parse HEAD 2^>nul') do set "LOCALSHA=%%s"
+for /f "tokens=1" %%s in ('git ls-remote gee refs/heads/%GEE_REF% 2^>nul') do set "GEESHA=%%s"
+
+if not "!INCOMING!"=="0" goto :work
+if not "!OUTGOING!"=="0" goto :work
+if not "!GEESHA!"=="!LOCALSHA!" goto :work
+
+if defined QUIET (
+  endlocal
+  exit /b 0
+)
+echo.
+echo   Everything already in step.
+echo     local  !LOCALSHA!
+echo     github same
+echo     gee    !GEESHA!
+echo.
+git --no-pager log --oneline -3
+echo.
+endlocal
+exit /b 0
+
+rem ==========================================================================
+rem FULL RUN
+rem ==========================================================================
+:work
+echo.
+echo ================ SYNC ================
+echo   folder  : %CD%
+for /f "delims=" %%b in ('git rev-parse --abbrev-ref HEAD 2^>nul') do set "CURRENT=%%b"
+echo   branch  : !CURRENT!
+echo   incoming from github : !INCOMING!
+echo   waiting to push      : !OUTGOING!
 if exist "%USERPROFILE%\.gitcookies" (
   echo   ee cookie: found
 ) else (
@@ -47,19 +93,9 @@ if exist "%USERPROFILE%\.gitcookies" (
   echo              https://earthengine.googlesource.com/new-password
 )
 
-rem --- remote ---------------------------------------------------------------
-git remote get-url gee >nul 2>&1
-if errorlevel 1 (
-  git remote add gee "%GEE_URL%"
-  echo   gee remote: added
-) else (
-  git remote set-url gee "%GEE_URL%"
-  echo   gee remote: %GEE_URL%
-)
-
 rem --- code editor to local -------------------------------------------------
 echo.
-echo ================ CODE EDITOR TO LOCAL ================
+echo ---------------- code editor to local ----------------
 git ls-remote --exit-code --heads gee "%GEE_REF%" >nul 2>&1
 set "LS=!ERRORLEVEL!"
 
@@ -68,8 +104,7 @@ if "!LS!"=="2"  goto :ee_empty
 goto :ee_unreachable
 
 :ee_empty
-echo   the Earth Engine repository has no %GEE_REF% branch yet
-echo   the push at the end of this run will create it
+echo   no %GEE_REF% branch there yet; the push below creates it
 goto :from_github
 
 :ee_unreachable
@@ -108,7 +143,7 @@ echo   merged
 rem --- github to local ------------------------------------------------------
 :from_github
 echo.
-echo ================ GITHUB TO LOCAL ================
+echo ---------------- github to local ----------------
 git pull --no-edit origin "%BRANCH%"
 if errorlevel 1 (
   echo.
@@ -118,7 +153,7 @@ if errorlevel 1 (
 )
 
 echo.
-echo ================ LOCAL TO GITHUB ================
+echo ---------------- local to github ----------------
 git push origin "%BRANCH%"
 if errorlevel 1 (
   echo   Push to GitHub failed.
@@ -126,7 +161,7 @@ if errorlevel 1 (
 )
 
 echo.
-echo ================ LOCAL TO EARTH ENGINE ================
+echo ---------------- local to earth engine ----------------
 git push gee "%BRANCH%:%GEE_REF%"
 if errorlevel 1 (
   echo.

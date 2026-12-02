@@ -57,15 +57,22 @@ explanation rather than guessing if the two sides changed the same lines.
 autosync
 ```
 
-Registers a scheduled task that runs `sync` every ten minutes while you are
-logged in, so a script pushed here reaches the Code Editor on its own. No
-administrator rights needed.
+Registers a scheduled task that checks every minute while you are logged in,
+so a script pushed here reaches the Code Editor inside a minute.
+
+Checking that often is cheap because `sync` has a fast path: two small network
+calls decide whether anything has changed, and if nothing has it exits without
+printing. So the log stays empty until something real moves through it.
 
 ```
-autosync status     what it has been doing
+autosync status     the task and the log
+autosync now        force a check this second
 autosync 5          change to every 5 minutes
 autosync remove     stop it
 ```
+
+An empty log is the normal state. It means every check found all three sides
+in step.
 
 Everything is a batch file, so it runs in Command Prompt. No PowerShell
 needed. `scripts/sync.sh` is the bash equivalent if you ever want it.
