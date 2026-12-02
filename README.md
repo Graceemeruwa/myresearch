@@ -51,6 +51,26 @@ Run it when a new script has been pushed here, and again after editing in the
 Code Editor so the change reaches GitHub. If both sides changed the same lines
 it stops and says so rather than guessing.
 
+## Or never run it at all
+
+```powershell
+.\scripts\install-autosync.ps1
+```
+
+Registers a scheduled task that runs the sync every ten minutes while you are
+logged in, so a script pushed here reaches the Code Editor on its own. No
+administrator rights needed. Output goes to `logs\autosync.log`.
+
+```powershell
+Get-Content logs\autosync.log -Tail 30     # what it has been doing
+Start-ScheduledTask -TaskName 'myresearch GEE sync'   # force a sync now
+.\scripts\install-autosync.ps1 -Remove     # stop it
+```
+
+With this on, a new script appears in the Code Editor within ten minutes of
+being pushed. Click the file in the Scripts panel to load it; a page reload
+alone can keep showing the previously opened version.
+
 The Code Editor reads the `master` branch, so `main` here is pushed to
 `master` there. `scripts/sync.sh` is the same thing for bash.
 
