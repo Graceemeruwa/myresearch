@@ -19,75 +19,37 @@ gee/     Earth Engine Code Editor scripts, run in numbered order
 | `gee/00_gedi_setup.js` | Reserve boundaries from WDPA, GEDI L4A availability, algorithm setting group comparison, footprint table export | run, results recorded |
 | `gee/01_composites.js` | Six epoch composites 2000 to 2026 from Landsat and Sentinel-2, with per-pixel observation counts | written, not yet run |
 
-## Setup, once
+## How code gets to the Code Editor
 
-From Command Prompt:
+Nothing to run. A GitHub Action, `.github/workflows/mirror-to-earth-engine.yml`,
+mirrors every push to `main` into
+`users/forestwatchng/myresearch` on Earth Engine. Refresh the Code Editor and
+the change is there.
 
-```
-git clone https://github.com/Graceemeruwa/myresearch.git
-cd myresearch
-sync
-```
+The Action authenticates with the repository secret `EE_GITCOOKIE`, a single
+`.gitcookies` line generated once at
+<https://earthengine.googlesource.com/new-password>. It is never printed and
+never echoed.
 
-Before the first `sync`, two things on the Earth Engine side.
+It also merges any edits made in the Code Editor back into `main` before
+pushing, so editing in the browser does not get overwritten. Where the browser
+and a commit here have changed the same lines, the run fails rather than
+guessing, and the conflict is resolved in the repository.
 
-Accept the repository by opening this once:
-<https://code.earthengine.google.com/?accept_repo=users/forestwatchng/myresearch>
+Watch a run in the Actions tab, or with `gh run list`.
 
-Generate a git password at
-<https://earthengine.googlesource.com/new-password>. Sign in, copy the command
-it shows, paste it into Command Prompt and run it. That writes
-`%USERPROFILE%\.gitcookies`, which your machine reuses from then on, so you
-never authenticate again. `sync` checks for that file and tells you if it is
-missing.
+## Script naming
 
-## Every time after that
+Earth Engine scripts carry no file extension. `gee/01_composites`, not
+`gee/01_composites.js`. A `require` path then reads:
 
-Double-click **`sync.cmd`** in the repository folder, or from a prompt:
-
-```
-sync
+```javascript
+var config = require('users/forestwatchng/myresearch:gee/lib/config');
 ```
 
-Both files hold the window open when double-clicked, so the result can be
-read. Once `autosync.cmd` has been run, neither is needed again.
-
-Nothing to edit, no arguments. It brings Code Editor edits down, brings GitHub
-commits down, then pushes to both, prints what moved, and stops with an
-explanation rather than guessing if the two sides changed the same lines.
-
-## Or never run it at all
-
-Double-click **`autosync.cmd`** in the repository folder. No terminal needed.
-Or from a prompt:
-
-```
-autosync
-```
-
-Registers a scheduled task that checks every minute while you are logged in,
-so a script pushed here reaches the Code Editor inside a minute.
-
-Checking that often is cheap because `sync` has a fast path: two small network
-calls decide whether anything has changed, and if nothing has it exits without
-printing. So the log stays empty until something real moves through it.
-
-```
-autosync status     the task and the log
-autosync now        force a check this second
-autosync 5          change to every 5 minutes
-autosync remove     stop it
-```
-
-An empty log is the normal state. It means every check found all three sides
-in step.
-
-Everything is a batch file, so it runs in Command Prompt. No PowerShell
-needed. `scripts/sync.sh` is the bash equivalent if you ever want it.
-
-After a sync, click the file in the Code Editor's Scripts panel rather than
-reloading the page. The editor keeps the open tab's buffer, so a reload can
-still show the previous version.
+A file committed with `.js` still opens in the Code Editor, but the `require`
+path has to carry the extension too, which reads badly and is easy to get
+wrong. Keep them bare.
 
 ## Settled parameters
 

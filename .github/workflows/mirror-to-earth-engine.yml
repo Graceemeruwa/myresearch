@@ -1,0 +1,35 @@
+name: Mirror to Earth Engine
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+concurrency:
+  group: ee-mirror
+  cancel-in-progress: false
+jobs:
+  mirror:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Set up Earth Engine credentials
+        env:
+          EE_GITCOOKIE: ${{ secrets.EE_GITCOOKIE }}
+        run: |
+          if [ -z "$EE_GITCOOKIE" ]; then echo "Secret EE_GITCOOKIE is not set"; exit 1; fi
+          printf '%s\n' "$EE_GITCOOKIE" > ~/.gitcookies
+          chmod 600 ~/.gitcookies
+          git config --global http.cookiefile ~/.gitcookies
+          git config --global user.name "ee-mirror"
+          git config --global user.email "ee-mirror@users.noreply.github.com"
+      - name: Merge Code Editor edits, then push to Earth Engine and GitHub
+        run: |
+          git remote add ee https://earthengine.googlesource.com/users/forestwatchng/myresearch
+          if git fetch ee master; then
+            git merge --no-edit --allow-unrelated-histories ee/master
+          fi
+          git push ee HEAD:master
+          git push origin HEAD:main
