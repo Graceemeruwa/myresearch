@@ -10,11 +10,12 @@ rem
 rem The Code Editor reads the master branch, so main here maps to master there.
 rem ==========================================================================
 
-setlocal
+setlocal enabledelayedexpansion
 
 set "GEE_URL=https://earthengine.googlesource.com/users/forestwatchng/myresearch"
 set "BRANCH=main"
 set "GEE_REF=master"
+set "ACCEPT=https://code.earthengine.google.com/?accept_repo=users/forestwatchng/myresearch"
 
 cd /d "%~dp0"
 
@@ -24,90 +25,101 @@ echo   folder : %CD%
 git --version
 if errorlevel 1 (
   echo.
-  echo   git is not on PATH. Install Git for Windows, or open the
-  echo   "Git Bash" or "Git CMD" shortcut it provides.
+  echo   git is not on PATH. Install Git for Windows, or use the
+  echo   "Git CMD" shortcut it provides.
   goto :fail
 )
 
 if not exist ".git" (
   echo.
-  echo   This folder is not a git repository.
-  echo   Run sync from inside the myresearch clone, the folder that
-  echo   contains the .git folder.
+  echo   This folder is not a git repository. Run sync from inside the
+  echo   myresearch clone, the folder that contains .git and sync.cmd.
   goto :fail
 )
 
 for /f "delims=" %%b in ('git rev-parse --abbrev-ref HEAD 2^>nul') do set "CURRENT=%%b"
-echo   branch : %CURRENT%
-echo   remotes:
-git remote -v
+echo   branch : !CURRENT!
 
 if exist "%USERPROFILE%\.gitcookies" (
-  echo   earth engine cookie: found
+  echo   ee cookie: found
 ) else (
-  echo   earth engine cookie: NOT FOUND
-  echo.
-  echo   Earth Engine needs a one-time git password. Open:
-  echo     https://earthengine.googlesource.com/new-password
-  echo   Sign in, copy the command it shows, paste it into this window
-  echo   and run it. Then run sync again.
+  echo   ee cookie: NOT FOUND, generate one at
+  echo              https://earthengine.googlesource.com/new-password
 )
 
-echo.
-echo ================ EARTH ENGINE REMOTE ================
-git remote | findstr /x "gee" >nul
+rem --- remote ---------------------------------------------------------------
+git remote get-url gee >nul 2>&1
 if errorlevel 1 (
   git remote add gee "%GEE_URL%"
-  echo   added %GEE_URL%
+  echo   gee remote: added
 ) else (
   git remote set-url gee "%GEE_URL%"
-  echo   set to %GEE_URL%
+  echo   gee remote: %GEE_URL%
 )
 
+rem --- code editor to local -------------------------------------------------
 echo.
 echo ================ CODE EDITOR TO LOCAL ================
-git fetch gee %GEE_REF%
+git ls-remote --exit-code --heads gee "%GEE_REF%" >nul 2>&1
+set "LS=!ERRORLEVEL!"
+
+if "!LS!"=="0"  goto :ee_fetch
+if "!LS!"=="2"  goto :ee_empty
+goto :ee_unreachable
+
+:ee_empty
+echo   the Earth Engine repository has no %GEE_REF% branch yet
+echo   the push at the end of this run will create it
+goto :from_github
+
+:ee_unreachable
+echo   could not reach Earth Engine ^(exit !LS!^). Two usual causes:
+echo     1. no git password: https://earthengine.googlesource.com/new-password
+echo     2. repository not accepted, open once:
+echo        %ACCEPT%
+echo   carrying on, so the GitHub side still completes
+goto :from_github
+
+:ee_fetch
+git fetch gee "%GEE_REF%"
+if errorlevel 1 (
+  echo   fetch failed, carrying on with the GitHub side
+  goto :from_github
+)
+set "BEHIND=0"
+for /f "delims=" %%n in ('git rev-list --count HEAD..FETCH_HEAD 2^>nul') do set "BEHIND=%%n"
+if "!BEHIND!"=="0" (
+  echo   nothing new in the Code Editor
+  goto :from_github
+)
+echo   !BEHIND! commit^(s^) from the Code Editor, merging
+git merge --no-edit FETCH_HEAD
 if errorlevel 1 (
   echo.
-  echo   Could not fetch from Earth Engine. Two usual causes:
-  echo     1. no git password yet, see the link above
-  echo     2. the repository has not been accepted. Open once:
-  echo        https://code.earthengine.google.com/?accept_repo=users/forestwatchng/myresearch
-  echo.
-  echo   Carrying on without it, so the GitHub side still works.
-) else (
-  set "BEHIND=0"
-  for /f "delims=" %%n in ('git rev-list --count HEAD..FETCH_HEAD 2^>nul') do set "BEHIND=%%n"
-  if "%BEHIND%"=="0" (
-    echo   nothing new in the Code Editor
-  ) else (
-    echo   %BEHIND% commit^(s^) from the Code Editor, merging
-    git merge --no-edit FETCH_HEAD
-    if errorlevel 1 (
-      echo.
-      echo   The Code Editor and GitHub changed the same lines.
-      echo   Fix the marked files, then:
-      echo     git add -A
-      echo     git commit -m "resolve"
-      echo     sync
-      goto :fail
-    )
-  )
+  echo   The Code Editor and GitHub changed the same lines.
+  echo   Fix the marked files, then:
+  echo     git add -A
+  echo     git commit -m "resolve"
+  echo     sync
+  goto :fail
 )
+echo   merged
 
+rem --- github to local ------------------------------------------------------
+:from_github
 echo.
 echo ================ GITHUB TO LOCAL ================
-git pull --no-edit origin %BRANCH%
+git pull --no-edit origin "%BRANCH%"
 if errorlevel 1 (
   echo.
   echo   Pull from GitHub failed. If it is a conflict, fix the marked
-  echo   files then: git add -A ^&^& git commit -m "resolve" ^&^& sync
+  echo   files, then: git add -A  then  git commit -m "resolve"  then  sync
   goto :fail
 )
 
 echo.
 echo ================ LOCAL TO GITHUB ================
-git push origin %BRANCH%
+git push origin "%BRANCH%"
 if errorlevel 1 (
   echo   Push to GitHub failed.
   goto :fail
@@ -115,12 +127,12 @@ if errorlevel 1 (
 
 echo.
 echo ================ LOCAL TO EARTH ENGINE ================
-git push gee %BRANCH%:%GEE_REF%
+git push gee "%BRANCH%:%GEE_REF%"
 if errorlevel 1 (
   echo.
   echo   Push to Earth Engine failed. Check:
   echo     git password: https://earthengine.googlesource.com/new-password
-  echo     repository accepted: open the accept_repo link above once
+  echo     repository accepted: %ACCEPT%
   goto :fail
 )
 
