@@ -21,12 +21,15 @@ gee/     Earth Engine Code Editor scripts, run in numbered order
 
 ## Setup, once
 
-```powershell
-cd $HOME\Documents
+```
 git clone https://github.com/Graceemeruwa/myresearch.git
 cd myresearch
-.\scripts\sync.ps1
+sync
 ```
+
+`sync` works from Command Prompt and from PowerShell. It is a wrapper that
+calls `scripts\sync.ps1` with the execution policy bypassed, so Windows does
+not refuse to run it.
 
 Before the first run, two things on the Earth Engine side. Accept the
 repository by opening
@@ -38,8 +41,8 @@ authenticate again.
 
 ## Every time after that
 
-```powershell
-.\scripts\sync.ps1
+```
+sync
 ```
 
 Nothing to edit, no arguments. It pulls Code Editor edits down, pulls GitHub
@@ -53,18 +56,17 @@ it stops and says so rather than guessing.
 
 ## Or never run it at all
 
-```powershell
-.\scripts\install-autosync.ps1
+```
+autosync
 ```
 
 Registers a scheduled task that runs the sync every ten minutes while you are
 logged in, so a script pushed here reaches the Code Editor on its own. No
 administrator rights needed. Output goes to `logs\autosync.log`.
 
-```powershell
-Get-Content logs\autosync.log -Tail 30     # what it has been doing
-Start-ScheduledTask -TaskName 'myresearch GEE sync'   # force a sync now
-.\scripts\install-autosync.ps1 -Remove     # stop it
+```
+type logs\autosync.log           :: what it has been doing
+autosync -Remove                 :: stop it
 ```
 
 With this on, a new script appears in the Code Editor within ten minutes of
